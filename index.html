@@ -128,7 +128,7 @@ import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
 const DEFAULT_SETTINGS = {
   sensX:0.0025, sensY:0.0025, invertY:false,
   camDist:55, camH:18, camFollow:5, fov:75, bSpeed:1200,
-  mRotX:0, mRotY:180, mRotZ:180, mScale:20,
+  mRotX:0, mRotY:180, mRotZ:180, mScale:60,
 };
 let SETTINGS;
 
@@ -493,12 +493,16 @@ class FlightSimulator{
     }).catch(()=>{});
   }
   async loadModel(){
-    const mtl=new MTLLoader();mtl.setPath('model/').setResourcePath('model/');
-    const mats=await new Promise((res,rej)=>mtl.load('model.mtl',res,undefined,rej));
+    const [mtlText,objText]=await Promise.all([
+      fetch('model/model.mtl').then(r=>{if(!r.ok)throw Error('mtl');return r.text()}),
+      fetch('model/model.obj').then(r=>{if(!r.ok)throw Error('obj');return r.text()}),
+    ]);
+    const mats=new MTLLoader().setResourcePath('model/').parse(mtlText);
     mats.preload();
-    const group=await new Promise((res,rej)=>new OBJLoader().setPath('model/').setMaterials(mats).load('model.obj',res,undefined,rej));
+    const group=new OBJLoader().setMaterials(mats).parse(objText);
     const box=new THREE.Box3().setFromObject(group);
     const size=box.getSize(new THREE.Vector3());
+    if(size.x===0||size.y===0||size.z===0)throw Error('empty model');
     const s=SETTINGS.mScale/Math.max(size.x,size.y,size.z);group.scale.set(s,s,s);
     group.rotation.set(SETTINGS.mRotX*Math.PI/180,SETTINGS.mRotY*Math.PI/180,SETTINGS.mRotZ*Math.PI/180);
     return group;
