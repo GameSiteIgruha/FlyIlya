@@ -118,7 +118,6 @@ canvas{display:block}
   <button onclick="location.reload()">RESTART</button>
 </div>
 
-<script src="model/model_data.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -494,15 +493,10 @@ class FlightSimulator{
     }).catch(()=>{});
   }
   async loadModel(){
-    const data=window._MODEL_DATA;
-    if(!data)throw Error('no model data');
-    const mtl=new MTLLoader();mtl.setResourcePath('model/');
-    const mats=mtl.parse(data.mtl);mats.preload();
-    if(window._MODEL_TEX_B64){
-      const tex=new THREE.TextureLoader().load('data:image/jpeg;base64,'+window._MODEL_TEX_B64);
-      Object.values(mats.materials).forEach(m=>{if(m.map){m.map=tex;m.needsUpdate=true;}});
-    }
-    const group=new OBJLoader().setMaterials(mats).parse(data.obj);
+    const mtl=new MTLLoader();mtl.setPath('model/').setResourcePath('model/');
+    const mats=await new Promise((res,rej)=>mtl.load('model.mtl',res,undefined,rej));
+    mats.preload();
+    const group=await new Promise((res,rej)=>new OBJLoader().setPath('model/').setMaterials(mats).load('model.obj',res,undefined,rej));
     const box=new THREE.Box3().setFromObject(group);
     const size=box.getSize(new THREE.Vector3());
     const s=SETTINGS.mScale/Math.max(size.x,size.y,size.z);group.scale.set(s,s,s);
