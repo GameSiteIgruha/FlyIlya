@@ -28,14 +28,6 @@ canvas{display:block}
 .st-input[type="checkbox"]{width:18px;height:18px;accent-color:#0ff;cursor:pointer}
 .st-row.check{justify-content:flex-start;gap:10px}
 #settings-panel .menu-btn{margin-top:14px;min-width:auto;padding:10px 28px;font-size:14px}
-/* ─── Model Transform Panel ─── */
-#model-panel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,0.88);border:1px solid rgba(0,255,255,0.2);padding:16px 20px;z-index:20;display:none;color:#fff;font-family:'Courier New',monospace;border-radius:4px;width:260px}
-#model-panel h3{color:#0ff;font-size:14px;text-align:center;margin-bottom:8px;letter-spacing:1px}
-.md-row{display:flex;align-items:center;justify-content:space-between;margin:3px 0}
-.md-row .md-lb{color:#888;font-size:12px;width:45px}
-.md-row input{width:140px;accent-color:#0ff;cursor:pointer}
-.md-row .md-vl{color:#0ff;font-size:12px;width:36px;text-align:right}
-#model-panel .md-note{font-size:10px;color:#555;text-align:center;margin-top:6px}
 /* ─── HUD ─── */
 #hud{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:5}
 #compass-wrap{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:400px;height:22px;background:rgba(0,0,0,0.5);border:1px solid rgba(0,255,0,0.15);border-radius:3px;overflow:hidden}
@@ -96,15 +88,6 @@ canvas{display:block}
     <div class="st-row"><span class="st-label">Bullet Speed</span><input class="st-input" id="set-bspeed" type="range" min="600" max="2500" step="50"><span class="st-val" id="set-bspeed-v">1200</span></div>
     <button class="menu-btn" id="btn-settings-back">BACK</button>
   </div>
-</div>
-
-<div id="model-panel">
-  <h3>MODEL TRANSFORM</h3>
-  <div class="md-row"><span class="md-lb">Rot X</span><input id="md-rot-x" type="range" min="-180" max="180" step="1" value="0"><span class="md-vl" id="md-rot-x-v">0</span></div>
-  <div class="md-row"><span class="md-lb">Rot Y</span><input id="md-rot-y" type="range" min="-180" max="180" step="1" value="180"><span class="md-vl" id="md-rot-y-v">180</span></div>
-  <div class="md-row"><span class="md-lb">Rot Z</span><input id="md-rot-z" type="range" min="-180" max="180" step="1" value="180"><span class="md-vl" id="md-rot-z-v">180</span></div>
-  <div class="md-row"><span class="md-lb">Scale</span><input id="md-scale" type="range" min="1" max="100" step="1" value="20"><span class="md-vl" id="md-scale-v">20</span></div>
-  <div class="md-note">Press E to close</div>
 </div>
 
 <div id="hud">
@@ -505,11 +488,9 @@ class FlightSimulator{
     this.player.position.set(0,300,0);this.scene.add(this.player);
     this.speed=PLAYER_SPEED_BASE;this.throttle=0.5;
     this.loadModel().then(m=>{
-      this.loadedModel=m;
       const old=this.player.children[0];
       if(old){this.player.remove(old);disposeObject(old);}
       this.player.add(m);
-      this.initModelPanel();
     }).catch(()=>{});
   }
   async loadModel(){
@@ -536,7 +517,7 @@ class FlightSimulator{
     this.scene.add(this.ground);
   }
   initControls(){
-    document.addEventListener('keydown',e=>{this.keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(e.code==='KeyE'&&document.pointerLockElement)this.toggleModelPanel();});
+    document.addEventListener('keydown',e=>{this.keys[e.code]=true;if(e.code==='Space')e.preventDefault();});
     document.addEventListener('keyup',e=>{this.keys[e.code]=false;});
     document.addEventListener('mousemove',e=>{
       if(document.pointerLockElement){this.mouseX=e.movementX;this.mouseY=e.movementY;}
@@ -550,40 +531,8 @@ class FlightSimulator{
     if(!document.pointerLockElement){
       document.getElementById('main-menu').style.display='flex';
       document.getElementById('settings-panel').style.display='none';
-      document.getElementById('model-panel').style.display='none';
       this.showSettings=false;
     }
-  }
-  initModelPanel(){
-    ['md-rot-x','md-rot-y','md-rot-z','md-scale'].forEach(id=>{
-      const el=document.getElementById(id);
-      const key='mRot'+id.slice(-1).toUpperCase();
-      const v=id==='md-scale'?SETTINGS.mScale:SETTINGS[key];
-      el.value=v;
-      document.getElementById(id+'-v').textContent=v;
-      el.addEventListener('input',()=>this.applyModelTransform());
-    });
-  }
-  toggleModelPanel(){
-    const p=document.getElementById('model-panel');
-    p.style.display=p.style.display==='block'?'none':'block';
-  }
-  applyModelTransform(){
-    if(!this.loadedModel)return;
-    const rx=parseFloat(document.getElementById('md-rot-x').value)*Math.PI/180;
-    const ry=parseFloat(document.getElementById('md-rot-y').value)*Math.PI/180;
-    const rz=parseFloat(document.getElementById('md-rot-z').value)*Math.PI/180;
-    const sc=parseFloat(document.getElementById('md-scale').value);
-    this.loadedModel.rotation.set(rx,ry,rz);
-    this.loadedModel.scale.set(sc,sc,sc);
-    ['md-rot-x','md-rot-y','md-rot-z','md-scale'].forEach(id=>{
-      const v=document.getElementById(id).value;
-      document.getElementById(id+'-v').textContent=v;
-      const key='mRot'+id.slice(-1).toUpperCase();
-      if(id==='md-scale')SETTINGS.mScale=parseFloat(v);
-      else SETTINGS[key]=parseFloat(v);
-    });
-    saveSettings();
   }
   updateDirections(){
     this.forward.set(0,0,1).applyQuaternion(this.player.quaternion);
